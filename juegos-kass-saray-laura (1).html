@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tres jueguitos para Kass, Saray y Laura</title>
+<meta name="claude:search" content="Tres minijuegos en español para Kass, Saray y Laura: bloques que caen, construcción con cubitos y un laberinto con un gatito. Cada uno termina con una carta de agradecimiento.">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--f:#eef0ff;--t:#28244a;--c:#fff;--a:#6a4fd8}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--f:#17152b;--t:#eeeaff;--c:#242142;--a:#a996ff}}
+body{margin:0;background:var(--f);color:var(--t);font:17px Fredoka,sans-serif;text-align:center}
+main{max-width:420px;margin:auto;padding:16px}
+button{font:inherit;border:2px solid var(--a);background:var(--c);color:var(--t);border-radius:12px;padding:10px 16px;margin:4px;cursor:pointer;touch-action:manipulation}
+button.on{background:var(--a);color:var(--f)}
+canvas{width:100%;max-height:58vh;object-fit:contain;background:#1d1a38;border-radius:14px;touch-action:none}
+#carta{background:#fff6f8;color:#4a2035;border-radius:6px;padding:22px;margin-top:12px;font:600 25px/1.35 Caveat,cursive;text-align:left;box-shadow:0 0 0 6px #f4a9c0}
+[hidden]{display:none!important}
+.n{display:flex;align-items:center;gap:18px;width:100%;margin:10px 0;font-size:28px}
+.n svg{width:96px;height:96px;flex:none}
+</style></head><body><main>
+<h1>Tres jueguitos con cariño</h1>
+<div id="menu"><p>Busca tu nombre y juega 💜</p>
+<button class="n" data-g="0">Kass</button>
+<button class="n" data-g="1">Saray</button>
+<button class="n" data-g="2">Laura</button></div>
+<div id="juego" hidden>
+<p id="info"></p>
+<canvas id="cv" width="300" height="360"></canvas>
+<div id="ctl"></div>
+<button id="volver">Volver al inicio</button>
+<div id="carta" hidden></div>
+</div></main>
+<script>
+const $=id=>document.getElementById(id),cv=$('cv'),x=cv.getContext('2d');
+let g=-1,timer,key=()=>{};
+const cartas=[
+['Kass','Kass, eres alguien muy importante en mi vida, y sé que ya casi no hablamos, pero de verdad eres alguien que quiero mucho. Puede ser que no sea tu mejor amiga y que nos hemos distanciado, pero en serio gracias por todo, y en serio te extraño. Aparte de ser súper bella, eres muy inteligente, Kass. Ojalá volvamos a hablar. Te extraño.',1],
+['Saray','Saray, gracias por ser una persona increíble. Eres muy buena en todo y me siento feliz por eso, de que eres simplemente increíble. Te quiero mucho, Saray, y gracias por estar en mi vida. De verdad te aprecio. Eres una increíble amiga y vales mucho la pena. Gracias por ser mi amiguita, y yo siempre voy a estar para ti. Te extraño demasiadooo.',1],
+['Laura','Lauu, eres una persona maravillosa, en serio. Me encanta tu personalidad y eres muy buena amiga, bella. Gracias por ser mi amigaaaa, aunque te demores media vida en escribirme. Te quiero mucho, Laurita. Espero que salgamos pronto porque te extraño demasiadoo. Te aprecio mucho, bella. Eres simplemente increíble.',1]];
+function carta(){const[n,t,mia]=cartas[g],c=$('carta');c.innerHTML=`Para ${n}:<p>${t}</p>${mia?'':'<p>Eres muy especial en mi vida y quería que lo supieras. Te quiero mucho. 💗</p>'}`;if(c.hidden){c.hidden=false;c.scrollIntoView({behavior:'smooth'})}}
+function botones(l){$('ctl').innerHTML='';l.forEach(([t,f])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>f(b);$('ctl').append(b)})}
+const cuad=(a,b,s,c)=>{x.fillStyle=c;x.fillRect(a+1,b+1,s-2,s-2)};
+const txt=(t,a,b,s)=>{x.font=s+'px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';x.fillText(t,a,b)};
+
+function bloques(){
+const W=8,H=18,S=20,forms=[[[1,1,1,1]],[[1,1],[1,1]],[[1,1,1],[0,1,0]],[[1,1,0],[0,1,1]],[[1,1],[1,0]],[[1,1,1]]];
+const col=['#ff7aa8','#ffd166','#7bdff2','#b2f7a1','#c9a7ff','#ff9f68'];
+let T,p,n=0,fin=false;
+const nueva=()=>{const i=Math.random()*6|0;p={m:forms[i],c:col[i],x:2,y:0};if(choca(p.m,p.x,p.y))fin=true};
+const choca=(m,a,b)=>m.some((r,j)=>r.some((v,i)=>v&&(a+i<0||a+i>=W||b+j>=H||T[b+j][a+i])));
+const pinta=()=>{x.clearRect(0,0,300,360);x.strokeStyle='#777';x.strokeRect(70,0,160,360);T.forEach((r,j)=>r.forEach((c,i)=>c&&cuad(70+i*S,j*S,S,c)));p.m.forEach((r,j)=>r.forEach((v,i)=>v&&cuad(70+(p.x+i)*S,(p.y+j)*S,S,p.c)));if(fin)txt('Toca Reiniciar',150,180,24);$('info').textContent=`Líneas: ${n}. Completa 1 para tu carta.`};
+const baja=()=>{if(fin)return;if(!choca(p.m,p.x,p.y+1))p.y++;else{p.m.forEach((r,j)=>r.forEach((v,i)=>v&&(T[p.y+j][p.x+i]=p.c)));T=T.filter(r=>!r.every(c=>c));while(T.length<H){T.unshift(Array(W).fill(0));n++}if(n>=1)carta();nueva()}pinta()};
+const mueve=d=>{if(!fin&&!choca(p.m,p.x+d,p.y))p.x+=d;pinta()};
+const gira=()=>{const m=p.m[0].map((_,i)=>p.m.map(r=>r[i]).reverse());if(!fin&&!choca(m,p.x,p.y))p.m=m;pinta()};
+const reinicia=()=>{T=Array.from({length:H},()=>Array(W).fill(0));n=0;fin=false;nueva();pinta()};
+botones([['◀',()=>mueve(-1)],['Girar',gira],['▶',()=>mueve(1)],['▼',baja],['Reiniciar',reinicia]]);
+key=k=>({ArrowLeft:()=>mueve(-1),ArrowRight:()=>mueve(1),ArrowUp:gira,ArrowDown:baja}[k]||(()=>{}))();
+reinicia();timer=setInterval(baja,750)}
+
+function cubitos(){
+const R=(a,b,w,h,c,r=8)=>{x.fillStyle=c;x.beginPath();x.roundRect(a,b,w,h,r);x.fill()};
+const cubo=(a,b,w,h,c,l,r=18)=>{R(a,b-12,w,h,l,r);R(a,b,w,h,c,r)};
+const ojo=a=>{R(a,156,26,32,'#35202a',9);R(a+4,160,11,11,'#fff',4);R(a+16,177,5,5,'#fff',2)};
+const partes={
+'Cuerpo':()=>{[92,178].forEach(a=>cubo(a,272,32,40,'#ff9fc0','#ffc4d9',9));cubo(84,235,132,55,'#ffaac8','#ffd0e0')},
+'Carita':()=>cubo(62,115,176,142,'#ffb8d1','#ffdbe8',34),
+'Orejas':()=>[64,188].forEach(a=>{cubo(a,84,48,44,'#ff9fc0','#ffd0e0',14);R(a+12,94,24,22,'#ff739f')}),
+'Ojos':()=>{ojo(92);ojo(182)},
+'Hocico':()=>{cubo(115,196,70,44,'#ff86ae','#ffaac8',15);[129,159].forEach(a=>R(a,210,12,18,'#b83f6c',5))},
+'Cachetes':()=>{x.globalAlpha=.55;R(72,200,32,18,'#ff4f86',9);R(196,200,32,18,'#ff4f86',9);x.globalAlpha=1},
+'Moño':()=>txt('🎀',210,92,54)};
+const orden=Object.keys(partes);
+let px,cosas,n,t;
+const pinta=()=>{const q=(a,b,w,h,c)=>{x.fillStyle=c;x.fillRect(a,b,w,h)};
+q(0,0,300,360,'#7fbfff');q(230,25,42,42,'#fff27a');
+[[20,50],[130,85]].forEach(([a,b])=>{q(a,b,72,18,'#fff');q(a+18,b-14,36,14,'#fff')});
+[[0,270],[30,240],[60,270],[210,270],[240,240],[270,210]].forEach(([a,b])=>{for(let h=b;h<330;h+=30){cuad(a,h,30,'#6fae4f');q(a+1,h+1,28,7,'#8fcf68')}});
+[[18,180],[228,150]].forEach(([a,b])=>{q(a+18,b+36,18,60,'#7a5230');q(a,b,54,36,'#2f7d3a');q(a+9,b-18,36,18,'#3f9a48')});
+for(let i=0;i<10;i++){cuad(i*30,330,30,'#9a6b45');q(i*30+1,331,28,10,'#5cbf4a');q(i*30+5,341,6,6,'#5cbf4a');q(i*30+18,350,5,5,'#6f4a2e')}
+cosas.forEach(o=>txt(o.e,o.x,o.y,34));
+x.save();x.translate(px-60,218);x.scale(.4,.4);orden.forEach(k=>partes[k]());x.restore();
+if(n>=8)txt('🐷💗✨',150,130,44);
+$('info').textContent=`Atrapa 8 zanahorias y esquiva la TNT (${Math.min(n,8)}/8).`};
+const mueve=a=>{if(n<8){px=Math.max(48,Math.min(252,a));pinta()}};
+const paso=()=>{if(n>=8)return;
+if(t++%26==0)cosas.push({x:40+Math.random()*220,y:-20,e:Math.random()<.25?'🧨':'🥕'});
+cosas.forEach(o=>o.y+=5);
+cosas=cosas.filter(o=>{if(o.y>245&&o.y<310&&Math.abs(o.x-px)<48){n=Math.max(0,n+(o.e=='🥕'?1:-1));return false}return o.y<370});
+if(n>=8){cosas=[];carta()}pinta()};
+const reinicia=()=>{px=150;cosas=[];n=0;t=0;pinta()};
+cv.onpointerdown=cv.onpointermove=e=>{const r=cv.getBoundingClientRect(),k=Math.min(r.width/300,r.height/360);mueve((e.clientX-r.left-(r.width-300*k)/2)/k)};
+botones([['◀',()=>mueve(px-40)],['▶',()=>mueve(px+40)],['Reiniciar',reinicia]]);
+key=k=>{if(k=='ArrowLeft')mueve(px-30);if(k=='ArrowRight')mueve(px+30)};
+reinicia();timer=setInterval(paso,40)}
+
+function gatito(){
+const L=['###########','#..x......#','#.##.#.##.#','#.#.....#.#','#...###...#','#.#.....#.#','#.##.#.##.#','#....#....#','#.##...##.#','#....#....#','#.##.#.##.#','#......x..#','###########'],S=27;
+let M,p,d,quiere,malos,n,vidas,fin;
+const libre=(a,b)=>M[b][a]!='#',D={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+const sitio=()=>{p={x:5,y:11};d=quiere=[0,0];malos=[{x:1,y:1}]};
+const reinicia=()=>{M=L.map(r=>[...r]);M[11][5]=' ';n=0;vidas=10;fin=false;sitio();pinta()};
+const pinta=()=>{x.clearRect(0,0,300,360);M.forEach((r,j)=>r.forEach((v,i)=>{if(v=='#')cuad(i*S+1,j*S+4,S,'#6a4fd8');if(v=='x')txt('🌵',i*S+14,j*S+18,20);if(v=='.')txt('•',i*S+14,j*S+18,14)}));txt('🐱',p.x*S+14,p.y*S+18,21);malos.forEach(m=>txt('🌧️',m.x*S+14,m.y*S+18,21));if(fin)txt(!M.flat().includes('.')?'¡Ganaste!':'Toca Reiniciar',150,180,24);$('info').textContent=`Cómete todos los puntos. Faltan: ${M.flat().filter(v=>v=='.').length}. Vidas: ${vidas}`};
+const toca=()=>M[p.y][p.x]=='x'||malos.some(m=>m.x==p.x&&m.y==p.y);
+const golpe=()=>{if(--vidas<1)fin=true;else sitio()};
+let turno=0;
+const paso=()=>{if(fin)return;
+if(libre(p.x+quiere[0],p.y+quiere[1]))d=quiere;
+if(libre(p.x+d[0],p.y+d[1])){p.x+=d[0];p.y+=d[1]}
+if(M[p.y][p.x]=='.'){M[p.y][p.x]=' ';n++;if(!M.flat().includes('.')){fin=true;carta()}}
+if(toca())golpe();
+else if(++turno%4==0){malos.forEach(m=>{const o=Object.values(D).filter(([a,b])=>libre(m.x+a,m.y+b)&&!(m.d&&a==-m.d[0]&&b==-m.d[1]));m.d=o.length?o[Math.random()*o.length|0]:[-m.d[0],-m.d[1]];m.x+=m.d[0];m.y+=m.d[1]});if(toca())golpe()}
+pinta()};
+const va=k=>{if(D[k])quiere=D[k]};
+botones([['◀',()=>va('ArrowLeft')],['▲',()=>va('ArrowUp')],['▼',()=>va('ArrowDown')],['▶',()=>va('ArrowRight')],['Reiniciar',reinicia]]);
+key=va;reinicia();timer=setInterval(paso,320)}
+
+document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{g=+b.dataset.g;$('menu').hidden=true;$('juego').hidden=false;$('carta').hidden=true;[bloques,cubitos,gatito][g]()});
+function cara(id,piel,pelo,brillo,ojos,pecas,atras,ropa,adorno){
+const ojo=(a,l)=>`<ellipse cx="${a}" cy="55" rx="7.5" ry="8.5" fill="#fff"/><circle cx="${a}" cy="56" r="6.5" fill="${ojos}"/><circle cx="${a}" cy="56" r="3.2" fill="#2a1408"/><circle cx="${a+2.5}" cy="53" r="2.4" fill="#fff"/><circle cx="${a-2.5}" cy="59" r="1.1" fill="#fff"/><path d="M${a-8} 52Q${a} 43 ${a+8} 52M${a+l*7} 49l${l*4} -3M${a+l*8} 53l${l*4} -1" stroke="#2a1410" stroke-width="2.2" stroke-linecap="round" fill="none"/><path d="M${a-6} 41q6-3 12 0" stroke="${pelo}" stroke-width="1.8" stroke-linecap="round" fill="none"/>`;
+const p=pecas?[[29,65],[33,67],[37,65],[63,65],[67,67],[71,65],[47,63],[53,63],[50,61]].map(([a,b])=>`<circle cx="${a}" cy="${b}" r=".9" fill="#7a3f24" opacity=".8"/>`).join(''):'';
+return `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${brillo}"/><stop offset="1" stop-color="${pelo}"/></linearGradient><clipPath id="${id}c"><circle cx="50" cy="50" r="50"/></clipPath></defs><g clip-path="url(#${id}c)"><rect width="100" height="100" fill="#ffd9e6"/><path d="${atras}" fill="url(#${id})"/><path d="M43 74h14v16H43z" fill="${piel}"/><path d="M22 100Q26 84 43 85Q50 93 57 85Q74 84 78 100Z" fill="${ropa}"/><path d="M22 48C22 16 78 16 78 48C78 70 62 83 50 83C38 83 22 70 22 48Z" fill="${piel}"/><path d="M20 54C14 22 36 11 55 15C76 16 86 32 80 55C76 40 68 34 62 26C52 39 36 44 26 42Q22 46 20 54Z" fill="url(#${id})"/>${ojo(36,-1)}${ojo(64,1)}<g fill="#ff5c7a" opacity=".3"><ellipse cx="30" cy="66" rx="6" ry="3.5"/><ellipse cx="70" cy="66" rx="6" ry="3.5"/></g>${p}<path d="M48 65q2 2 4 0" stroke="#8a4a35" stroke-width="1.2" fill="none"/><path d="M43 71Q47 69 50 71Q53 69 57 71Q50 80 43 71Z" fill="#d6506b"/>${adorno}</g></svg>`}
+[cara('k','#ffdcc4','#d99a2b','#ffe08a','#c8891e',1,'M16 100C6 70 8 8 50 8S94 70 84 100Z','#b79cff','<path d="M70 20l15-9v19zM70 20l-15-9v19z" fill="#ff5c93"/><circle cx="70" cy="20" r="4" fill="#e63f7a"/>'),
+cara('s','#bd7d52','#2b150c','#6b3a22','#6b3f1d',1,'M22 52C16 8 84 8 78 52L72 40L28 40ZM68 17C102 8 100 56 93 92C80 74 90 42 72 30Z','#5fd0c0','<circle cx="74" cy="23" r="5" fill="#5fd0c0"/><circle cx="21" cy="73" r="3" fill="#ffd166"/><circle cx="79" cy="73" r="3" fill="#ffd166"/>'),
+cara('l','#ad6e46','#120b0a','#4a2b22','#54301a',0,'M14 100C10 70 8 9 50 9S90 70 86 100Z','#ffb35c','<g fill="#fff"><circle cx="77" cy="28" r="5"/><circle cx="69" cy="30" r="5"/><circle cx="75" cy="36" r="5"/><circle cx="73" cy="22" r="5"/></g><circle cx="73.5" cy="29" r="3.5" fill="#ffd166"/>')].forEach((s,i)=>document.querySelectorAll('.n')[i].insertAdjacentHTML('afterbegin',s));
+$('volver').onclick=()=>{clearInterval(timer);cv.onpointerdown=cv.onpointermove=null;key=()=>{};$('menu').hidden=false;$('juego').hidden=true};
+onkeydown=e=>{if(g>=0&&!$('juego').hidden&&e.key.startsWith('Arrow')){e.preventDefault();key(e.key)}};
+</script></body></html>
